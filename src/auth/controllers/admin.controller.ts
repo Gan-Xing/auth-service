@@ -20,6 +20,8 @@ import { UsersService } from '../services/users.service';
 import { PasswordService } from '../services/password.service';
 import { AdminService } from '../services/admin.service';
 import { AdminGuard } from '../guards/admin.guard';
+import { MonitoringService } from '../../monitoring/monitoring.service';
+import { PrismaService } from '../../database/prisma.service';
 
 /**
  * 管理后台控制器
@@ -34,6 +36,8 @@ export class AdminController {
     private readonly usersService: UsersService,
     private readonly passwordService: PasswordService,
     private readonly adminService: AdminService,
+    private readonly monitoringService: MonitoringService,
+    private readonly prisma: PrismaService,
   ) {}
 
   /**
@@ -55,6 +59,7 @@ export class AdminController {
     // 不使用 AdminGuard，因为这是一个页面请求，认证在客户端处理
     return {};
   }
+
 
   /**
    * 租户管理页面
@@ -326,29 +331,40 @@ export class AdminController {
    */
   private async getDashboardStats() {
     try {
-      // 获取真实统计数据
-      const [tenants, userStats] = await Promise.all([
+      // 并行获取所有统计数据
+      const [tenants, userStats, systemHealth] = await Promise.all([
         this.tenantService.getAllTenants(),
         this.usersService.getStats(),
+        this.monitoringService.getSystemHealth(),
       ]);
 
-      // 获取今日活动数据
-      const today = new Date();
-      today.setHours(0, 0, 0, 0);
+      // 转换系统健康状态格式
+      const healthStatus = {
+        database: systemHealth.components.database ? 'healthy' : 'error',
+        cache: systemHealth.components.redis ? 'healthy' : 'error',
+        email: 'healthy', // 邮件服务默认为健康，可以后续扩展
+        memory: systemHealth.components.memory ? 'healthy' : 'warning',
+        cpu: systemHealth.components.cpu ? 'healthy' : 'warning',
+      };
+
+      // 获取最近的审计日志作为活动数据
+      const recentActivity = await this.getRecentActivityLogs();
 
       return {
         totalTenants: tenants.length,
         totalUsers: userStats.totalUsers,
         activeUsers: userStats.activeUsers,
         newUsersToday: userStats.newUsersToday,
-        systemHealth: {
-          database: 'healthy',
-          email: 'healthy',
-          cache: 'healthy',
+        enabledUsers: userStats.enabledUsers,
+        systemHealth: healthStatus,
+        systemMetrics: {
+          cpuUsage: systemHealth.metrics.cpuUsage,
+          memoryUsage: systemHealth.metrics.memoryUsage,
+          responseTime: systemHealth.metrics.responseTime,
+          uptime: systemHealth.uptime,
         },
-        recentActivity: [
-          // TODO: 实现真实的活动日志查询
-        ],
+        recentActivity,
+        timestamp: new Date().toISOString(),
       };
     } catch (error) {
       console.error('获取仪表板统计失败:', error);
@@ -358,13 +374,55 @@ export class AdminController {
         totalUsers: 0,
         activeUsers: 0,
         newUsersToday: 0,
+        enabledUsers: 0,
         systemHealth: {
           database: 'error',
-          email: 'unknown',
           cache: 'unknown',
+          email: 'unknown',
+          memory: 'unknown',
+          cpu: 'unknown',
+        },
+        systemMetrics: {
+          cpuUsage: 0,
+          memoryUsage: 0,
+          responseTime: 0,
+          uptime: 0,
         },
         recentActivity: [],
+        timestamp: new Date().toISOString(),
+        error: error.message,
       };
+    }
+  }
+
+  /**
+   * 获取最近的活动日志
+   */
+  private async getRecentActivityLogs() {
+    try {
+      // 获取最近的审计日志
+      const logs = await this.prisma.auditLog.findMany({
+        take: 10,
+        orderBy: { createdAt: 'desc' },
+        include: {
+          user: {
+            select: { email: true, firstName: true, lastName: true },
+          },
+        },
+      });
+
+      return logs.map(log => ({
+        id: log.id,
+        type: log.action,
+        user: log.user ? `${log.user.firstName || ''} ${log.user.lastName || ''}`.trim() || log.user.email : '系统',
+        action: log.description,
+        timestamp: log.createdAt,
+        success: log.success,
+        ip: log.ip,
+      }));
+    } catch (error) {
+      console.error('获取活动日志失败:', error);
+      return [];
     }
   }
 

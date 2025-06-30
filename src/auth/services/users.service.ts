@@ -193,20 +193,34 @@ export class UsersService {
   }
 
   async getStats() {
-    const [totalUsers, activeUsers, newUsersToday] = await Promise.all([
+    const now = new Date();
+    const todayStart = new Date(now.setHours(0, 0, 0, 0));
+    const sevenDaysAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000);
+
+    const [totalUsers, enabledUsers, recentlyActiveUsers, newUsersToday] = await Promise.all([
       // 总用户数
       this.prisma.user.count(),
       
-      // 活跃用户数
+      // 启用的用户数
       this.prisma.user.count({
         where: { isActive: true },
+      }),
+      
+      // 近7天活跃用户数（有登录记录）
+      this.prisma.user.count({
+        where: {
+          isActive: true,
+          lastLoginAt: {
+            gte: sevenDaysAgo,
+          },
+        },
       }),
       
       // 今日新增用户
       this.prisma.user.count({
         where: {
           createdAt: {
-            gte: new Date(new Date().setHours(0, 0, 0, 0)),
+            gte: todayStart,
           },
         },
       }),
@@ -214,10 +228,41 @@ export class UsersService {
 
     return {
       totalUsers,
-      activeUsers,
+      activeUsers: recentlyActiveUsers, // 改为真正的活跃用户（近7天登录）
+      enabledUsers, // 启用的用户数
       newUsersToday,
-      inactiveUsers: totalUsers - activeUsers,
+      inactiveUsers: totalUsers - enabledUsers,
     };
+  }
+
+  /**
+   * 获取系统健康状态
+   */
+  async getSystemHealthStatus() {
+    try {
+      // 测试数据库连接
+      await this.prisma.$queryRaw`SELECT 1`;
+      const dbStatus = 'healthy';
+
+      // 检查用户表是否正常
+      const userCount = await this.prisma.user.count();
+      
+      return {
+        database: dbStatus,
+        userService: 'healthy',
+        totalUsers: userCount,
+        timestamp: new Date().toISOString(),
+      };
+    } catch (error) {
+      console.error('System health check failed:', error);
+      return {
+        database: 'error',
+        userService: 'error',
+        totalUsers: 0,
+        timestamp: new Date().toISOString(),
+        error: error.message,
+      };
+    }
   }
 
   async getTenantUsers(tenantId: string, options: {

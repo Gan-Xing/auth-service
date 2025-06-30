@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>登录回调 - Auth Service Demo</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+    <div class="container">
+        <div class="callback-container">
+            <div id="processingCallback" class="callback-card">
+                <div class="callback-header">
+                    <div class="success-icon">
+                        <svg viewBox="0 0 24 24" fill="currentColor">
+                            <path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/>
+                        </svg>
+                    </div>
+                    <h1>🎉 登录成功</h1>
+                    <p>正在处理您的登录信息...</p>
+                </div>
+
+                <div class="progress-container">
+                    <div class="progress-bar">
+                        <div class="progress-fill"></div>
+                    </div>
+                    <div class="progress-steps">
+                        <div class="step active">
+                            <span class="step-number">1</span>
+                            <span class="step-text">验证Token</span>
+                        </div>
+                        <div class="step" id="step2">
+                            <span class="step-number">2</span>
+                            <span class="step-text">获取用户信息</span>
+                        </div>
+                        <div class="step" id="step3">
+                            <span class="step-number">3</span>
+                            <span class="step-text">跳转到应用</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="callback-details">
+                    <h3>📋 处理详情</h3>
+                    <div id="callbackLogs" class="logs">
+                        <div class="log-item">
+                            <span class="timestamp"></span>
+                            <span class="message">开始处理登录回调...</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div id="errorCallback" class="callback-card error hidden">
+                <div class="callback-header">
+                    <div class="error-icon">
+                        <svg viewBox="0 0 24 24" fill="currentColor">
+                            <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.58L19 8l-9 9z"/>
+                        </svg>
+                    </div>
+                    <h1>❌ 登录失败</h1>
+                    <p id="errorMessage">登录过程中出现错误</p>
+                </div>
+
+                <div class="error-details">
+                    <h3>🔍 错误详情</h3>
+                    <pre id="errorDetails"></pre>
+                </div>
+
+                <div class="error-actions">
+                    <button id="retryLogin" class="btn btn-primary">重试登录</button>
+                    <button id="backToApp" class="btn btn-secondary">返回应用</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 在页面加载时添加初始日志
+        document.addEventListener('DOMContentLoaded', function() {
+            updateTimestamp();
+            addLog('页面加载完成，开始解析URL参数...');
+        });
+
+        function updateTimestamp() {
+            const timestamp = document.querySelector('.timestamp');
+            if (timestamp) {
+                timestamp.textContent = new Date().toLocaleTimeString();
+            }
+        }
+
+        function addLog(message, type = 'info') {
+            const logsContainer = document.getElementById('callbackLogs');
+            if (!logsContainer) return;
+
+            const logItem = document.createElement('div');
+            logItem.className = `log-item ${type}`;
+            logItem.innerHTML = `
+                <span class="timestamp">${new Date().toLocaleTimeString()}</span>
+                <span class="message">${message}</span>
+            `;
+            logsContainer.appendChild(logItem);
+            
+            // 自动滚动到最新日志
+            logsContainer.scrollTop = logsContainer.scrollHeight;
+        }
+
+        function activateStep(stepNumber) {
+            for (let i = 1; i <= stepNumber; i++) {
+                const step = document.getElementById(`step${i}`) || 
+                           document.querySelector(`.step:nth-child(${i})`);
+                if (step) {
+                    step.classList.add('active');
+                }
+            }
+            
+            // 更新进度条
+            const progressFill = document.querySelector('.progress-fill');
+            if (progressFill) {
+                progressFill.style.width = `${(stepNumber / 3) * 100}%`;
+            }
+        }
+
+        function showError(message, details = '') {
+            document.getElementById('processingCallback').classList.add('hidden');
+            document.getElementById('errorCallback').classList.remove('hidden');
+            
+            document.getElementById('errorMessage').textContent = message;
+            if (details) {
+                document.getElementById('errorDetails').textContent = details;
+            }
+        }
+
+        // 错误处理按钮事件
+        document.getElementById('retryLogin')?.addEventListener('click', function() {
+            window.location.href = 'index.html';
+        });
+
+        document.getElementById('backToApp')?.addEventListener('click', function() {
+            window.location.href = 'index.html';
+        });
+    </script>
+    
+    <script src="js/auth-client.js"></script>
+    <script src="js/callback.js"></script>
+</body>
+</html>

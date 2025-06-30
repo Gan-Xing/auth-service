@@ -179,6 +179,9 @@
             position: sticky;
             top: 0;
             z-index: 100;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
         }
 
         .content-title {
@@ -916,6 +919,34 @@
                     <h1 class="content-title">用户管理</h1>
                     <p class="content-subtitle">管理系统中的所有用户账户和权限</p>
                 </div>
+                
+                <!-- 用户操作区域 -->
+                <div style="display: flex; align-items: center; gap: 16px;">
+                    <div id="userInfo" style="display: flex; align-items: center; gap: 8px; color: #666; font-size: 14px;">
+                        <svg width="16" height="16" fill="currentColor" viewBox="0 0 20 20">
+                            <path fill-rule="evenodd" d="M10 9a3 3 0 100-6 3 3 0 000 6zm-7 9a7 7 0 1114 0H3z" clip-rule="evenodd"/>
+                        </svg>
+                        <span id="userEmail">加载中...</span>
+                    </div>
+                    
+                    <button onclick="tokenManager.logout()" 
+                            style="padding: 8px 16px; 
+                                   background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%); 
+                                   color: white; 
+                                   border: none; 
+                                   border-radius: 8px; 
+                                   font-size: 14px; 
+                                   cursor: pointer; 
+                                   display: flex; 
+                                   align-items: center; 
+                                   gap: 6px;
+                                   transition: all 0.3s ease;">
+                        <svg width="14" height="14" fill="currentColor" viewBox="0 0 20 20">
+                            <path fill-rule="evenodd" d="M3 3a1 1 0 00-1 1v12a1 1 0 102 0V4a1 1 0 00-1-1zm10.293 9.293a1 1 0 001.414 1.414l3-3a1 1 0 000-1.414l-3-3a1 1 0 10-1.414 1.414L14.586 9H7a1 1 0 100 2h7.586l-1.293 1.293z" clip-rule="evenodd"/>
+                        </svg>
+                        登出
+                    </button>
+                </div>
             </header>
 
             <!-- 页面内容 -->
@@ -1179,6 +1210,9 @@
         </div>
     </div>
 
+    <!-- Token管理脚本 -->
+    <script src="/admin/token-manager.js"></script>
+    
     <script>
         // 页面初始化和功能实现
         document.addEventListener('DOMContentLoaded', function() {

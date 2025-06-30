@@ -1,4 +1,4 @@
-import { Module } from '@nestjs/common';
+import { Module, forwardRef } from '@nestjs/common';
 import { JwtModule } from '@nestjs/jwt';
 import { PassportModule } from '@nestjs/passport';
 import { ConfigService } from '@nestjs/config';
@@ -24,10 +24,12 @@ import { JwtAuthGuard } from './guards/jwt-auth.guard';
 import { AdminGuard } from './guards/admin.guard';
 import { DatabaseModule } from '../database/database.module';
 import { EmailService } from '../email/email.service';
+import { MonitoringModule } from '../monitoring/monitoring.module';
 
 @Module({
   imports: [
     DatabaseModule,
+    forwardRef(() => MonitoringModule),
     PassportModule,
     JwtModule.registerAsync({
       useFactory: (configService: ConfigService) => ({
